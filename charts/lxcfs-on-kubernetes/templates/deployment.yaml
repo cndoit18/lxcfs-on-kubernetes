@@ -7,17 +7,35 @@ metadata:
   namespace: {{ .Release.Namespace | quote }}
 spec:
   replicas: {{ .Values.replicas }}
+  revisionHistoryLimit: {{ .Values.revisionHistoryLimit }}
   selector:
     matchLabels: {{- include "chart.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      annotations: {{- toYaml .Values.podAnnotations | nindent 8 }}
+      annotations: 
+        checksum/config: {{ include (print $.Template.BasePath "/mutatingwebhookconfiguration.yaml") . | sha256sum }} 
+{{- if .Values.podAnnotations }}
+{{ toYaml .Values.podAnnotations | indent 8 }}
+{{- end }}
       labels: {{- include "chart.selectorLabels" . | nindent 8 }}
     spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.podSecurityContext }}
+      securityContext: {{- toYaml . | nindent 8 }}
+      {{- end }}
       affinity: {{ if .Values.affinity }}{{ toYaml .Values.affinity | nindent 8 }}{{ else }}{}{{ end }}
       containers:
       - args:
         - --lxcfs-path={{.Values.lxcfs.mountPath}}
+        - --lxcfs-proc-files={{ include "chart.lxcfs.procFiles" . }}
         - --v={{.Values.logLevel}}
         - --leader-election={{.Values.leaderElection.enable}}
         - --leader-election-namespace={{.Values.leaderElection.namespace}}

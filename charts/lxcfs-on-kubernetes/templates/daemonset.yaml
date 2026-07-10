@@ -7,6 +7,7 @@ metadata:
   name: '{{ include "chart.fullname" . }}-controller-manager-daemonset'
   namespace: {{ .Release.Namespace | quote }}
 spec:
+  updateStrategy: {{- toYaml .Values.lxcfs.updateStrategy | nindent 4 }}
   selector:
     matchLabels: {{- include "chart.lxcfs.selectorLabels" . | nindent 6 }}
   template:
@@ -14,9 +15,44 @@ spec:
       annotations: {{- toYaml .Values.lxcfs.podAnnotations | nindent 8 }}
       labels: {{- include "chart.lxcfs.selectorLabels" . | nindent 8 }}
     spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.lxcfs.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.lxcfs.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.lxcfs.podSecurityContext }}
+      securityContext: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+      - name: cleanup-stale-lxcfs
+        image: {{.Values.image.agent}}
+        imagePullPolicy: {{ .Values.pullPolicy | quote }}
+        command:
+        - sh
+        - -c
+        - |
+          set -eux
+          M={{ trimSuffix "/" .Values.lxcfs.mountPath | quote }}
+          if nsenter -t 1 -m -- mountpoint -q -- "$M"; then
+            nsenter -t 1 -m -- umount -l -- "$M"
+          fi
+          nsenter -t 1 -m -- mkdir -p -- "$M"
+        securityContext:
+          privileged: true
       containers:
       - args: {{- include "chart.lxcfs.args" . | nindent 8 }}
         image: {{.Values.image.agent}}
+        lifecycle:
+          postStart:
+            exec:
+              command:
+                - sh
+                - -c
+                - "lxcfs-remount.sh {{ trimSuffix "/" .Values.lxcfs.mountPath }} || true"
         imagePullPolicy: {{ .Values.pullPolicy | quote }}
         name: agent
         resources: {{- toYaml .Values.lxcfs.resources | nindent 10 }}
@@ -28,11 +64,22 @@ spec:
           name: lxcfs
         - mountPath: /sys/fs/cgroup
           name: cgroup
+        - name: cri-socket
+          mountPath: {{ .Values.lxcfs.configMaps.crictlConfig.endpoint }}
+        - name: crictl-config
+          mountPath: /etc/crictl.yaml
+          subPath: crictl.yaml
       hostPID: true
       volumes:
+      - name: cri-socket
+        hostPath:
+          path: {{ .Values.lxcfs.configMaps.crictlConfig.endpoint }}
+          type: Socket
+      - name: crictl-config
+        configMap:
+          name: lxcfs-crictl-config
       - hostPath:
           path: {{.Values.lxcfs.mountPath}}
-          type: DirectoryOrCreate
         name: lxcfs
       - hostPath:
           path: /sys/fs/cgroup

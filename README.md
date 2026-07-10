@@ -1,7 +1,6 @@
 # lxcfs-on-kubernetes
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/lxcfs-on-kubernetes)](https://artifacthub.io/packages/search?repo=lxcfs-on-kubernetes)
 [![CodeQL](https://github.com/cndoit18/lxcfs-on-kubernetes/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/cndoit18/lxcfs-on-kubernetes/actions/workflows/codeql-analysis.yml)
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fcndoit18%2Flxcfs-on-kubernetes.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2Fcndoit18%2Flxcfs-on-kubernetes?ref=badge_shield)
 
@@ -34,31 +33,9 @@ are container aware such that the values displayed (e.g. in `/proc/uptime`)
 really reflect how long the container is running and not how long the host is
 running.
 
-## Breaking Changes
-
-Version v0.2.1 introduces a breaking change regarding the LXCFS mount path validation. For detailed information about this change and migration instructions, please refer to the [chart documentation](charts/lxcfs-on-kubernetes/README.md#breaking-changes-in-v021).
-
 ## Prerequisites
 
 1. `Kubernetes` cluster (v1.19+) is running. For local development purpose, check [Kind installation](https://kind.sigs.k8s.io/docs/user/quick-start/#installation).
-1. `cert-manager` (v1.2+) is [installed](https://cert-manager.io/docs/installation/kubernetes/).
-1. `helm` v3 is [installed](https://helm.sh/docs/intro/install/).
-
-## Deploy
-
-Run the helm command to install the lxcfs-on-kubernetes to your cluster:
-
-```
-helm repo add lxcfs-on-kubernetes https://cndoit18.github.io/lxcfs-on-kubernetes/
-```
-
-you can then do
-
-```
-helm upgrade --install lxcfs lxcfs-on-kubernetes/lxcfs-on-kubernetes -n lxcfs --create-namespace
-```
-
-For what settings you can override with `--set`, `--set-string`, `--set-file` or `--values`, you can refer to the [values.yaml](charts/lxcfs-on-kubernetes/README.md) file.
 
 you can enable the namespace for injection.
 
@@ -66,8 +43,25 @@ you can enable the namespace for injection.
 kubectl label namespace default mount-lxcfs=enabled
 ```
 
-> You can change it by setting [matchLabels](charts/lxcfs-on-kubernetes/README.md) during installation
+## Release
 
+Releases are produced exclusively by the [`Release`](.github/workflows/release.yaml)
+workflow. It builds the Helm chart package, pushes the `lxcfs-manager` / `lxcfs-agent`
+images, creates the GitHub release with the chart `.tgz` attached, and updates the
+Helm repository index (`gh-pages`).
+
+Two equivalent ways to release:
+
+1. **Recommended:** run the `Release` workflow (Actions → Release → Run workflow) with
+   a `v`-prefixed semver version, e.g. `v0.2.9`.
+2. Push an annotated tag (`git tag --annotate v0.2.9 && git push origin v0.2.9`). The
+   same workflow triggers on `v*` tag pushes.
+
+Never create a GitHub release by hand: doing so skips attaching the chart asset and
+updating the Helm repository index (this broke the `v0.2.8` release). If a release
+is incomplete, re-run the `Release` workflow for the same version — existing release
+assets are replaced. Note that re-running also re-publishes the images, so
+re-releasing an older version re-points the `latest` image tags back to it.
 
 ## License
 [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fcndoit18%2Flxcfs-on-kubernetes.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2Fcndoit18%2Flxcfs-on-kubernetes?ref=badge_large)
