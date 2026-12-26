@@ -20,7 +20,12 @@ RUN apt-get update; \
 	apt-get install -y --no-install-recommends meson python3-jinja2 libfuse3-dev help2man systemd
 
 WORKDIR /lxcfs
-ARG LXCFS=7.0.0
+# lxcfs >= 6.0 only supports the cgroup v2 unified hierarchy. On v1/hybrid nodes
+# (e.g. TencentOS 3.1, CentOS) cg_init() fails with "Failed to initialize cgroup
+# driver", leaves cgroup_ops NULL and the daemon crashes on the first /proc read.
+# 5.0.x (LTS) supports legacy, hybrid and unified layouts; pass
+# --build-arg LXCFS=7.0.0 only for cgroup-v2-only clusters.
+ARG LXCFS=5.0.4
 RUN wget -q "https://linuxcontainers.org/downloads/lxcfs/lxcfs-$LXCFS.tar.gz" -O - | \
 	tar -xzf - --strip-components=1
 RUN meson setup -Dinit-script=systemd --prefix=/usr build/; \

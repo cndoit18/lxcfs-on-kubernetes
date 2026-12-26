@@ -36,6 +36,7 @@ running.
 ## Prerequisites
 
 1. `Kubernetes` cluster (v1.19+) is running. For local development purpose, check [Kind installation](https://kind.sigs.k8s.io/docs/user/quick-start/#installation).
+2. Nodes may use either cgroup layout (`stat -f -c %T /sys/fs/cgroup`: `tmpfs` = v1/hybrid, `cgroup2fs` = v2). The default agent image builds lxcfs 5.0.x (LTS), which supports all three layouts. lxcfs >= 6.0 only supports the cgroup v2 unified hierarchy and fails at startup on v1/hybrid nodes with `cgroup_init: Failed to initialize cgroup driver` (followed by a daemon crash on the first `/proc` read). To run lxcfs 7.x on cgroup-v2-only clusters, point `image.agent` at the `-cgroupv2` image variant (e.g. `--set image.agent=ghcr.io/cndoit18/lxcfs-agent:v0.2.10-cgroupv2`); build your own with `make docker-build LXCFS=7.0.0` or `docker build -f Dockerfile.agent --build-arg LXCFS=7.0.0 .`. There is no runtime flag for this: the lxcfs version is baked into the image.
 
 Injection is scoped by label selectors: set `lxcfs.namespaceMatchLabels` (namespaceSelector) and/or `lxcfs.podMatchLabels` (objectSelector) when installing the chart. Both are empty by default, and at least one of them must be set — otherwise the chart refuses to render. A pod must satisfy every selector that is set. For example, to inject only pods in labeled namespaces, install the chart with `--set lxcfs.namespaceMatchLabels.mount-lxcfs=enabled` and label the namespace:
 

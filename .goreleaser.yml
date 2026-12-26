@@ -21,6 +21,24 @@ dockers_v2:
     dockerfile: Dockerfile.agent
     extra_files:
       - scripts/
+
+  # Same Dockerfile built against lxcfs 7.x (cgroup v2 unified hierarchy only).
+  # Keep in sync with the -cgroupv2 matrix entry in ci-images.yaml. Select it with
+  # --set image.agent=ghcr.io/cndoit18/lxcfs-agent:<tag>-cgroupv2
+  - id: lxcfs-agent-cgroupv2
+    images:
+      - ghcr.io/cndoit18/lxcfs-agent
+    tags:
+      - "{{ .Tag }}-cgroupv2"
+      - latest-cgroupv2
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    build_args:
+      LXCFS: 7.0.0
+    dockerfile: Dockerfile.agent
+    extra_files:
+      - scripts/
       
   - id: lxcfs-manager
     images:

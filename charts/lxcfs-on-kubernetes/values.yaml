@@ -4,7 +4,10 @@ replicas: 1
 image:
   # image.manager -- lxcfs-on-kubernetes controller image
   manager: ghcr.io/cndoit18/lxcfs-manager:latest
-  # image.agent -- lxcfs-on-kubernetes agent image
+  # image.agent -- lxcfs-on-kubernetes agent image.
+  # Built with lxcfs 5.0.x (cgroup v1/hybrid/v2). For cgroup-v2-only clusters the
+  # `<tag>-cgroupv2` variant (lxcfs 7.x) can be used instead, e.g.
+  # ghcr.io/cndoit18/lxcfs-agent:latest-cgroupv2
   agent: ghcr.io/cndoit18/lxcfs-agent:latest
 
 # <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.18/#servicespec-v1-core>

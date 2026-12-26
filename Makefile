@@ -18,6 +18,7 @@ APP_VERSION ?= $(shell git describe --abbrev=5 --dirty --tags --always)
 IMAGE_TAGS := $(APP_VERSION:v%=%)
 IMAGE_NAME := lxcfs-manager
 AGENT_IMAGE_NAME := lxcfs-agent
+LXCFS ?= 5.0.4
 BUILD_TAG := dev
 
 REPO = $(shell go list -m)
@@ -33,12 +34,12 @@ lint:
 	$(GOLANGCI_LINT) run --timeout 2m0s ./...
 
 # Generate code
-generate: helm-generate ## Generate code, charts...
+generate: helm-generate docs ## Generate code, charts...
 
 .PHONY: docker-build
 docker-build: ## Build image
 	docker build . -f Dockerfile --build-arg GOLDFLAGS=${GOLDFLAGS} -t $(REGISTRY)/$(IMAGE_NAME):$(BUILD_TAG)
-	docker build . -f Dockerfile.agent -t $(REGISTRY)/$(AGENT_IMAGE_NAME):$(BUILD_TAG)
+	docker build . -f Dockerfile.agent --build-arg LXCFS=$(LXCFS) -t $(REGISTRY)/$(AGENT_IMAGE_NAME):$(BUILD_TAG)
 	set -e; \
 		for tag in $(IMAGE_TAGS); do \
 			docker tag $(REGISTRY)/$(IMAGE_NAME):$(BUILD_TAG) $(REGISTRY)/$(IMAGE_NAME):$${tag}; \
@@ -65,6 +66,7 @@ $(BIN):
 .PHONY: dev-tools
 dev-tools: \
 	golangci-lint \
+	helm-docs \
 	cr
 
 # find or download golangci-lint
@@ -111,6 +113,26 @@ $(CR):
 	curl -sSL "https://github.com/helm/chart-releaser/releases/download/v$(CR_VERSION)/chart-releaser_$(CR_VERSION)_$$(go env GOOS)_$$(go env GOARCH).tar.gz" \
 		| tar -xzC '$(BIN)' cr
 
+# find or download helm-docs
+HELM_DOCS_VERSION := 1.11.0
+HELM_DOCS := $(BIN)/helm-docs
+
+.PHONY: helm-docs
+helm-docs:
+	@$(HELM_DOCS) --version 2>&1 \
+		| grep '$(HELM_DOCS_VERSION)' > /dev/null \
+	|| rm -f $(HELM_DOCS)
+	@$(MAKE) $(HELM_DOCS)
+
+# release assets follow goreleaser's {{ .Os }}_{{ .Arch }} naming (Darwin/Linux, x86_64)
+$(HELM_DOCS):
+	$(MAKE) $(BIN)
+	os="$$(go env GOOS)"; arch="$$(go env GOARCH)"; \
+	case "$$os" in darwin) os=Darwin ;; linux) os=Linux ;; windows) os=Windows ;; esac; \
+	case "$$arch" in amd64) arch=x86_64 ;; esac; \
+	curl -sSL "https://github.com/norwoodj/helm-docs/releases/download/v$(HELM_DOCS_VERSION)/helm-docs_$(HELM_DOCS_VERSION)_$${os}_$${arch}.tar.gz" \
+		| tar -xzC '$(BIN)' helm-docs
+
 ####################
 #    Helm chart    #
 ####################
@@ -142,6 +164,10 @@ $(CHARTS_DIRECTORY)/lxcfs-on-kubernetes-$(RELEASE_VERSION).tgz: helm
 
 .PHONY: helm-generate
 helm-generate: $(CHARTS_DIRECTORY)/lxcfs-on-kubernetes-$(RELEASE_VERSION).tgz
+
+.PHONY: docs
+docs: helm-docs ## Generate charts/lxcfs-on-kubernetes/README.md from values.yaml
+	$(HELM_DOCS) --chart-search-root $(CHARTS_DIRECTORY)
 
 .DEFAULT_GOAL := help
 .PHONY: help
