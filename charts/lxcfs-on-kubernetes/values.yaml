@@ -134,9 +134,8 @@ lxcfs:
     requests:
       cpu: 300m
       memory: 200Mi
-  # lxcfs.podMatchLabels -- For pods that match the labels, the Pods under it will mount lxcfs.
-  podMatchLabels:
-    mount-lxcfs: enabled
+  # lxcfs.podMatchLabels -- For pods that match the labels, the Pods under it will mount lxcfs. Empty by default (objectSelector disabled); when empty, `lxcfs.namespaceMatchLabels` must be set.
+  podMatchLabels: {}
   # lxcfs.namespaceMatchLabels -- For namespaces that match the labels, only pods in matching namespaces will be considered. Empty by default (namespaceSelector disabled).
   namespaceMatchLabels: {}
   # lxcfs.nodeSelector -- Node selector for the lxcfs DaemonSet (run only on matching nodes)
