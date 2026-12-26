@@ -2,6 +2,27 @@ apiVersion: v1
 entries:
   lxcfs-on-kubernetes:
   - apiVersion: v2
+    appVersion: 0.2.10
+    created: "2026-12-26T02:34:36.421390468Z"
+    description: '`LXCFS` is a small FUSE filesystem written with the intention of
+      making Linux containers feel more like a virtual machine.'
+    digest: ab4ab4a87fc1fbcd3509187d3572c2234e806a5a4de5c651a0a48b11ac32098c
+    keywords:
+    - lxcfs
+    kubeVersion: '>= 1.16.0-0'
+    maintainers:
+    - email: cndoit18@outlook.com
+      name: cndoit18
+      url: https://github.com/cndoit18
+    name: lxcfs-on-kubernetes
+    sources:
+    - https://github.com/cndoit18/lxcfs-on-kubernetes
+    - https://github.com/lxc/lxcfs
+    type: application
+    urls:
+    - https://github.com/cndoit18/lxcfs-on-kubernetes/releases/download/v0.2.10/lxcfs-on-kubernetes-0.2.10.tgz
+    version: 0.2.10
+  - apiVersion: v2
     appVersion: 0.2.9
     created: "2026-12-26T01:02:55.88493403Z"
     description: '`LXCFS` is a small FUSE filesystem written with the intention of
@@ -64,4 +85,4 @@ entries:
     urls:
     - https://github.com/cndoit18/lxcfs-on-kubernetes/releases/download/v0.2.7/lxcfs-on-kubernetes-0.2.7.tgz
     version: 0.2.7
-generated: "2026-12-26T01:02:55.884952497Z"
+generated: "2026-12-26T02:34:36.421408034Z"
