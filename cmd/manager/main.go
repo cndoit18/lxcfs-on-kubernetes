@@ -55,8 +55,8 @@ func main() {
 		// nolint: lll
 		lxcfsProcFiles = flag.String("lxcfs-proc-files", strings.Join(utils.DefaultProcFiles, ","), "Comma separated list of lxcfs proc files to mount into pods, e.g. \"cpuinfo,diskstats\". "+
 			"Entries may be names relative to /proc or absolute /proc paths. "+
-			"Older docker/runc releases only allow mounting cpuinfo, diskstats, meminfo, stat, swaps and uptime from /proc; "+
-			"tune this list accordingly if pods fail with 'cannot be mounted because it is located inside \"/proc\"'. "+
+			"runc only allows bind-mounting a fixed subset of /proc files (cpuinfo, diskstats, meminfo, stat, swaps, uptime, loadavg, slabinfo); "+
+			"tune this list accordingly if pods fail with 'cannot be mounted because it is inside /proc'. "+
 			"An empty value disables all proc mounts.")
 	)
 
