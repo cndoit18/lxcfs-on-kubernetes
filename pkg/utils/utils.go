@@ -21,16 +21,21 @@ const (
 var dns1123LabelRegexp = regexp.MustCompile(`^[a-z0-9]([-a-z0-9]*[a-z0-9])?$`)
 
 // DefaultProcFiles is the default set of lxcfs proc files mounted into pods.
+//
+// Every entry must be both virtualized by lxcfs and bind-mountable over /proc
+// by runc, which only allows a fixed subset (cpuinfo, diskstats, meminfo, stat,
+// swaps, uptime, loadavg, slabinfo; older releases allow only some of them).
+// Left out on purpose: "pressure" (lxcfs only exposes proc/pressure/{cpu,io,memory}
+// and runc rejects /proc/pressure), "slabinfo" and "swaps" (rarely needed; swaps
+// is only meaningful on clusters with swap enabled). "loadavg" needs lxcfs to run
+// with -l/--enable-loadavg, otherwise the host file is served unchanged.
 var DefaultProcFiles = []string{
 	"cpuinfo",
 	"diskstats",
 	"meminfo",
 	"stat",
-	"swaps",
 	"uptime",
 	"loadavg",
-	"pressure",
-	"slabinfo",
 }
 
 // ProcVolumeName returns the pod volume name used to mount a lxcfs proc

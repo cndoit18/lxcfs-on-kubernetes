@@ -98,21 +98,34 @@ lxcfs:
   # lxcfs.procFiles -- LXCFS proc files to mount into pods by the webhook.
   # Accepts a list of names relative to `/proc` (e.g. `cpuinfo`) or a comma separated string;
   # an absolute `/proc/...` prefix is also accepted.
-  # Older docker/runc releases only allow a subset of `/proc` files to be bind-mounted
-  # (`cpuinfo`, `diskstats`, `meminfo`, `stat`, `swaps`, `uptime`); tune this list accordingly if pods
-  # crash with `cannot be mounted because it is located inside "/proc"`.
+  # Each entry `<name>` is exposed by lxcfs as `<lxcfs.mountPath>/proc/<name>` and bind-mounted over
+  # `/proc/<name>` in the pod, so the pod sees its own cgroup limits instead of the node's numbers.
+  # runc only lets a fixed subset of `/proc` files be bind-mounted (`cpuinfo`, `diskstats`, `meminfo`, `stat`,
+  # `swaps`, `uptime`, `loadavg`, `slabinfo`; older releases allow only some of them). Anything else makes pods
+  # crash at startup with `cannot be mounted because it is inside /proc`.
   # Only files exposed by lxcfs can be mounted; anything else fails pod startup (hostPath does not exist).
   # Set to an empty list (`[]`) to disable proc mounts entirely.
   procFiles:
+    # `/proc/cpuinfo` with the CPU list clipped to the pod's CPU limit (the node's full list when no CPU limit is set).
     - cpuinfo
+    # Per-device block I/O stats taken from the pod's cgroup io accounting instead of the node's physical disks.
     - diskstats
+    # Memory info (MemTotal/MemFree/MemAvailable/SwapTotal...) derived from the pod's memory limits and usage.
     - meminfo
+    # CPU times from the pod's cgroup, with per-CPU lines limited to the visible CPUs.
     - stat
-    - swaps
+    # Time since the pod's init (PID 1) started, instead of the node's uptime.
     - uptime
+    # Load averages computed from the pod's own running tasks; needs `-l`/`--enable-loadavg` in `lxcfs.args`,
+    # otherwise the node's values are shown.
     - loadavg
-    - pressure
-    - slabinfo
+    # PSI (cpu/io/memory pressure stall info) of the pod's cgroup. Not mountable: lxcfs only exposes the
+    # per-resource files `proc/pressure/{cpu,io,memory}`, and runc rejects `/proc/pressure`.
+    # - pressure
+    # Slab memory charged to the pod's cgroup in `/proc/slabinfo` format; mostly useful for monitoring tools.
+    # - slabinfo
+    # Swap allowance/usage of the pod's cgroup; shows no swap when the pod has no swap quota (the common case).
+    # - swaps
   # lxcfs.resources -- Expects input structure as per specification <https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.18/#resourcerequirements-v1-core>
   resources:
     limits:
@@ -121,9 +134,8 @@ lxcfs:
     requests:
       cpu: 300m
       memory: 200Mi
-  # lxcfs.podMatchLabels -- For pods that match the labels, the Pods under it will mount lxcfs.
-  podMatchLabels:
-    mount-lxcfs: enabled
+  # lxcfs.podMatchLabels -- For pods that match the labels, the Pods under it will mount lxcfs. Empty by default (objectSelector disabled); when empty, `lxcfs.namespaceMatchLabels` must be set.
+  podMatchLabels: {}
   # lxcfs.namespaceMatchLabels -- For namespaces that match the labels, only pods in matching namespaces will be considered. Empty by default (namespaceSelector disabled).
   namespaceMatchLabels: {}
   # lxcfs.nodeSelector -- Node selector for the lxcfs DaemonSet (run only on matching nodes)

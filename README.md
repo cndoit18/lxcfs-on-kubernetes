@@ -37,11 +37,15 @@ running.
 
 1. `Kubernetes` cluster (v1.19+) is running. For local development purpose, check [Kind installation](https://kind.sigs.k8s.io/docs/user/quick-start/#installation).
 
-you can enable the namespace for injection.
+Injection is scoped by label selectors: set `lxcfs.namespaceMatchLabels` (namespaceSelector) and/or `lxcfs.podMatchLabels` (objectSelector) when installing the chart. Both are empty by default, and at least one of them must be set — otherwise the chart refuses to render. A pod must satisfy every selector that is set. For example, to inject only pods in labeled namespaces, install the chart with `--set lxcfs.namespaceMatchLabels.mount-lxcfs=enabled` and label the namespace:
 
 ```
 kubectl label namespace default mount-lxcfs=enabled
 ```
+
+To inject only pods that carry a label, install the chart with `--set lxcfs.podMatchLabels.mount-lxcfs=enabled` and add `mount-lxcfs=enabled` to the Pod template labels.
+
+See [values](charts/lxcfs-on-kubernetes/README.md#values) for details.
 
 ## Release
 
